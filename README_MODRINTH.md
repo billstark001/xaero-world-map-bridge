@@ -29,13 +29,18 @@ It is a client-only dependency. It does not need to be installed on a dedicated 
 | 26.1.2 | Yes | Experimental | 1.40--1.47 |
 | 26.2 | Yes | Experimental | 1.41--1.47 |
 | 26.3 | Yes | Experimental | 1.46--1.47 |
+| 26.4 | Yes | Pending upstream fixes | Fabric 1.47.3--1.47.4 |
 
-Xaero's World Map 1.40 was not released for Minecraft 26.2. Xaero 1.46 is the first release line published for Minecraft 26.3.
+Xaero's World Map 1.40 was not released for Minecraft 26.2. Xaero 1.46 is the first release line published for Minecraft 26.3. Minecraft 26.4 starts at Xaero 1.47.3 on Fabric.
+
+NeoForge 26.4 support is deferred: Xaero World Map 1.47.4 still uses the `GuiLayer` API removed in NeoForge
+`26.4.0.6-beta`, while earlier 26.4 builds also hit an [upstream ASM frame-computation failure](https://github.com/neoforged/FancyModLoader/issues/465).
+No NeoForge 26.4 file is included in this release.
 
 These ranges describe versions that are actively verified, not hard upper limits. Later Xaero releases are allowed to
 load on a best-effort basis. If a later release changes the verified map-layer hook, the bridge stays loadable and can
-use its optional tail fallback. Loader upgrades and later patches within the matching Minecraft release line are also
-accepted; use the bridge file for that Minecraft release line and loader.
+use its optional tail fallback. Later Minecraft patches within the matching release line are accepted; use the bridge
+file for the matching Minecraft release line and loader.
 
 ## For mod developers
 

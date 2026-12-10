@@ -4,6 +4,7 @@
   "version": "1.0.0",
   "name": "Xaero World Map Bridge Client Game Tests",
   "environment": "client",
+  "mixins": ${gametestMixins},
   "entrypoints": {
     "fabric-client-gametest": [
       "io.github.billstark001.xaerobridge.gametest.XaeroBridgeClientGameTest"

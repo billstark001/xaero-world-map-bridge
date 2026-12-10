@@ -92,9 +92,21 @@ fabricApi {
     }
 }
 
+def needsShutdownBackport = target.minecraft in ["1.21.11", "26.1.2", "26.2"]
+
 sourceSets.named("gametest") {
     java.srcDirs = [rootProject.file("src/gametest/java")]
     resources.srcDirs = [rootProject.file("src/gametest/resources")]
+    if (needsShutdownBackport) {
+        java.srcDir rootProject.file("src/gametest-legacy-shutdown/java")
+        resources.srcDir rootProject.file("src/gametest-legacy-shutdown/resources")
+    }
+}
+
+tasks.withType(JavaExec).configureEach {
+    if (name == "runClientGameTest") {
+        timeout = java.time.Duration.ofMinutes(5)
+    }
 }
 
 dependencies {
@@ -175,8 +187,13 @@ processResources {
 }
 
 tasks.named("processGametestResources").configure {
-    inputs.properties(resourceProperties)
-    filesMatching("fabric.mod.json") { expand(resourceProperties) }
+    def gametestProperties = resourceProperties + [
+        gametestMixins: needsShutdownBackport
+            ? '["xaero-world-map-bridge-gametest.mixins.json"]' : '[]'
+    ]
+    inputs.properties(gametestProperties)
+    filesMatching("fabric.mod.json") { expand(gametestProperties) }
+    filesMatching("xaero-world-map-bridge-gametest.mixins.json") { expand(gametestProperties) }
 }
 
 tasks.withType(JavaCompile).configureEach {

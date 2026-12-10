@@ -1,0 +1,9 @@
+{
+  "required": true,
+  "package": "io.github.billstark001.xaerobridge.gametest.mixin",
+  "compatibilityLevel": "${mixinJava}",
+  "client": ["IntegratedServerGameTestMixin"],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

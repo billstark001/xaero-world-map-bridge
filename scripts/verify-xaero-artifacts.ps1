@@ -42,6 +42,15 @@ $targets = @(
         NeoForgeRenderMethod = "extractRenderState"
         FabricDescriptor = 'xaero/map/element/MapElementRenderHandler.render:(Lxaero/map/gui/GuiMap;Lxaero/lib/client/graphics/XaeroBufferProvider;Lxaero/map/graphics/renderer/multitexture/MultiTextureRenderTypeRendererProvider;DDIIDDDDDFZLxaero/map/element/HoveredMapElementHolder;Lnet/minecraft/client/Minecraft;F)Lxaero/map/element/HoveredMapElementHolder;'
         NeoForgeDescriptor = 'xaero/map/element/MapElementRenderHandler.render:(Lxaero/map/gui/GuiMap;Lxaero/lib/client/graphics/XaeroBufferProvider;Lxaero/map/graphics/renderer/multitexture/MultiTextureRenderTypeRendererProvider;DDIIDDDDDFZLxaero/map/element/HoveredMapElementHolder;Lnet/minecraft/client/Minecraft;F)Lxaero/map/element/HoveredMapElementHolder;'
+    },
+    @{
+        Minecraft = "26.4"
+        Loaders = @("fabric")
+        Minors = @(47)
+        FabricRenderMethod = "extractRenderState"
+        NeoForgeRenderMethod = "extractRenderState"
+        FabricDescriptor = 'xaero/map/element/MapElementRenderHandler.render:(Lxaero/map/gui/GuiMap;Lxaero/lib/client/graphics/XaeroBufferProvider;Lxaero/map/graphics/renderer/multitexture/MultiTextureRenderTypeRendererProvider;DDIIDDDDDFZLxaero/map/element/HoveredMapElementHolder;Lnet/minecraft/client/Minecraft;F)Lxaero/map/element/HoveredMapElementHolder;'
+        NeoForgeDescriptor = 'xaero/map/element/MapElementRenderHandler.render:(Lxaero/map/gui/GuiMap;Lxaero/lib/client/graphics/XaeroBufferProvider;Lxaero/map/graphics/renderer/multitexture/MultiTextureRenderTypeRendererProvider;DDIIDDDDDFZLxaero/map/element/HoveredMapElementHolder;Lnet/minecraft/client/Minecraft;F)Lxaero/map/element/HoveredMapElementHolder;'
     }
 )
 
@@ -52,6 +61,9 @@ $failures = New-Object System.Collections.Generic.List[string]
 
 foreach ($target in $targets) {
     foreach ($targetLoader in $loaders) {
+        if ($target.ContainsKey("Loaders") -and $target.Loaders -notcontains $targetLoader) {
+            continue
+        }
         $published = @($versions | Where-Object {
             $_.loaders -contains $targetLoader -and $_.game_versions -contains $target.Minecraft
         })
@@ -77,7 +89,11 @@ foreach ($target in $targets) {
                     Invoke-WebRequest -Headers $headers -Uri $file.url -OutFile $jar
                 }
 
-                $disassemblyLines = @(& $javap -classpath $jar -c -p xaero.map.gui.GuiMap 2>&1)
+                $disassemblyLines = @(& $javap -classpath $jar -c -p -s xaero.map.gui.GuiMap 2>&1)
+                if ($LASTEXITCODE -ne 0) {
+                    $failures.Add("Could not disassemble $($version.version_number) ($targetLoader / $($target.Minecraft))")
+                    continue
+                }
                 $renderMethod = if ($targetLoader -eq "fabric") {
                     $target.FabricRenderMethod
                 } else {
@@ -92,6 +108,19 @@ foreach ($target in $targets) {
                 }
                 if ($methodStart -lt 0) {
                     $failures.Add("Missing $renderMethod in $($version.version_number) ($targetLoader / $($target.Minecraft))")
+                    continue
+                }
+
+                $renderDescriptor = if ($target.Minecraft -eq "1.21.11") {
+                    if ($targetLoader -eq "fabric") { '(Lnet/minecraft/class_332;IIF)V' }
+                    else { '(Lnet/minecraft/client/gui/GuiGraphics;IIF)V' }
+                } elseif ($target.Minecraft -eq "26.4") {
+                    '(Lnet/minecraft/client/gui/GuiGraphicsExtractor;)V'
+                } else {
+                    '(Lnet/minecraft/client/gui/GuiGraphicsExtractor;IIF)V'
+                }
+                if ($disassemblyLines[$methodStart + 1].Trim() -ne "descriptor: $renderDescriptor") {
+                    $failures.Add("Unexpected $renderMethod signature in $($version.version_number) ($targetLoader / $($target.Minecraft)); expected $renderDescriptor")
                     continue
                 }
 

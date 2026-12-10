@@ -90,24 +90,31 @@ first missing exact hook when map overlays are registered.
 | 26.1.2 | Yes | Experimental | 1.40--1.47 |
 | 26.2 | Yes | Experimental | 1.41--1.47 |
 | 26.3 | Yes | Experimental | 1.46--1.47 |
+| 26.4 | Yes | Pending upstream fixes | Fabric 1.47.3--1.47.4 |
 
 Xaero World Map 1.40 was not published for Minecraft 26.2. Xaero 1.46 is the first release line published for
-Minecraft 26.3.
+Minecraft 26.3. Minecraft 26.4 starts at Xaero 1.47.3 on Fabric.
+
+NeoForge 26.4 artifacts are deferred. Xaero World Map 1.47.4 uses the `GuiLayer` API removed in NeoForge
+`26.4.0.6-beta`; earlier 26.4 builds also hit an [upstream ASM frame-computation failure](https://github.com/neoforged/FancyModLoader/issues/465)
+when the map is transformed. Both need upstream fixes before a NeoForge 26.4 artifact can be distributed.
 
 The table is the bytecode-verified guarantee, not a hard maximum. Newer Xaero releases are allowed to load on the
 matching Minecraft artifact and are handled on a best-effort basis. If an unverified Xaero release changes the exact
 map-layer anchor, the bridge leaves that hook inactive instead of failing startup; users can opt into the tail fallback.
-Fabric Loader and Java likewise have minimum-only requirements. Minecraft and NeoForge predicates accept later patch
-versions within the same Minecraft release line, while keeping separate binary-incompatible release lines in separate
-JARs.
+Fabric Loader and Java likewise have minimum-only requirements. Minecraft predicates accept later patch versions within
+the same release line, while keeping separate binary-incompatible release lines in separate JARs.
 
 ## Build
+
+Run Gradle with Java 25. Minecraft 1.21.11 still compiles with the Java 21 toolchain; Gradle can provision it automatically.
 
 ```powershell
 .\gradlew.bat :versions:fabric-1.21.11:build
 .\gradlew.bat :versions:fabric-26.1.2:build
 .\gradlew.bat :versions:fabric-26.2:build
 .\gradlew.bat :versions:fabric-26.3:build
+.\gradlew.bat :versions:fabric-26.4:build
 
 .\gradlew.bat :versions:neoforge-1.21.11:build
 .\gradlew.bat :versions:neoforge-26.1.2:build
@@ -115,7 +122,7 @@ JARs.
 .\gradlew.bat :versions:neoforge-26.3:build
 ```
 
-`buildAll` builds the complete eight-target matrix. Each output is stored in its target module's `build/libs` directory.
+`buildAll` builds the complete nine-target matrix. Each output is stored in its target module's `build/libs` directory.
 
 ### Shared sources and preprocessing
 
@@ -131,17 +138,18 @@ The source layout is:
 - `src/fabric` and `src/neoforge`: loader-specific Java sources and metadata.
 - `src/main/resources`: shared Mixin metadata.
 - `src/gametest`: shared Fabric client integration tests.
+- `src/gametest-legacy-shutdown`: a test-only backport of Fabric API's integrated-server shutdown fix, loaded by the 1.21.11, 26.1.2, and 26.2 GameTest source sets.
 
 `gradle/manifold.gradle` enables Manifold only on each target's main Java compilation. It passes `MC_VERSION` from
-`preprocessorVersion` in `gradle/targets.gradle`: `12111` for 1.21.11, `260102` for 26.1.2, `260200` for 26.2, and `260300`
-for 26.3 (`major * 10000 + minor * 100 + patch`). Use numeric comparisons such as `#if MC_VERSION >= 260102`.
+`preprocessorVersion` in `gradle/targets.gradle`: `12111` for 1.21.11, `260102` for 26.1.2, `260200` for 26.2, `260300`
+for 26.3, and `260400` for 26.4 (`major * 10000 + minor * 100 + patch`). Use numeric comparisons such as `#if MC_VERSION >= 260102`.
 Manifold is an annotation-processor dependency and is not bundled or required at runtime. Install the Manifold plugin
 in IntelliJ IDEA for directive-aware editing, and delegate builds to Gradle. Source JARs contain the shared source
 with its preprocessing directives.
 
 ### Modrinth bundle
 
-For a Modrinth release, the following command builds every target and collects the eight distributable JARs in the root
+For a Modrinth release, the following command builds every target and collects the nine distributable JARs in the root
 `build/modrinth` directory. Source, development, and Javadoc JARs are excluded.
 
 ```powershell
@@ -164,7 +172,8 @@ Reloading the Gradle project refreshes Fabric IntelliJ configurations automatica
 The refresh removes old generated Fabric entries before recreating them, so deleted targets do not remain in IDEA.
 When adding or removing a Minecraft target:
 
-1. Update its metadata entry in `gradle/targets.gradle`, including `preprocessorVersion`.
+1. Update its metadata entry in `gradle/targets.gradle`, including `preprocessorVersion`. Targets default to both loaders;
+   set `loaders` explicitly when only one loader is supported, as for 26.4.
 2. Add branches to shared sources only when the new Minecraft release changes an API or Mixin anchor.
    Settings creates both loader projects and their directories automatically; no per-target build file is needed.
 3. Update `.github/workflows`, `scripts/run-local-neoforge-smoke.ps1`, and the Xaero artifact verification matrix.
@@ -196,7 +205,7 @@ Fabric screenshots are stored under each target's `build/run/clientGameTest/scre
 .\gradlew.bat localNeoForgeSmoke
 ```
 
-Client integration tests are not part of GitHub Actions because they require a graphical Minecraft client. Unit tests, all eight builds, and published Xaero anchor verification are automated in CI.
+Client integration tests are not part of GitHub Actions because they require a graphical Minecraft client. Unit tests, all nine builds, and published Xaero anchor verification are automated in CI.
 
 ## Xaero compatibility verification
 
@@ -214,13 +223,13 @@ It stores `GuiMap.javap.txt` under `build/xaero-inspection`. To verify every pub
 .\scripts\verify-xaero-artifacts.ps1
 ```
 
-The verification script downloads artifacts from Modrinth, disassembles `xaero.map.gui.GuiMap` with `javap`, locates the relevant render method, and requires exactly one complete invocation descriptor matching the adapter's Mixin anchor. CI runs this verification on a schedule and on demand.
+The verification script downloads artifacts from Modrinth, disassembles `xaero.map.gui.GuiMap` with `javap`, validates the render method's parameter descriptor, and requires exactly one complete invocation descriptor matching the adapter's Mixin anchor. CI runs this verification on a schedule and on demand.
 
 ## CI/CD
 
 GitHub Actions builds each Fabric and NeoForge target independently. A separate workflow validates every published
-Xaero artifact in the guaranteed range. Tags such as `v0.1.1` validate the version and changelog, build the complete
-matrix once, and publish all eight JARs to a GitHub Release. When the `MODRINTH_PROJECT_ID` repository variable and
+Xaero artifact in the guaranteed range. Tags such as `v0.2.1` validate the version and changelog, build the complete
+matrix once, and publish all nine JARs to a GitHub Release. When the `MODRINTH_PROJECT_ID` repository variable and
 `MODRINTH_TOKEN` secret are configured, the same workflow also publishes a separate Fabric or NeoForge Modrinth
 version for every Minecraft target. The workflow can be dispatched manually against an existing tag to retry a
 release; Modrinth retrying is opt-in for manual runs.

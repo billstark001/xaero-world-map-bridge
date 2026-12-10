@@ -1,5 +1,6 @@
 package io.github.billstark001.xaerobridge.gametest;
 
+import com.mojang.blaze3d.platform.InputConstants;
 import io.github.billstark001.xaerobridge.api.MapOverlayContext;
 import io.github.billstark001.xaerobridge.api.OverlayRegistration;
 import io.github.billstark001.xaerobridge.api.UiOverlayContext;
@@ -50,7 +51,7 @@ public final class XaeroBridgeClientGameTest implements FabricClientGameTest {
              TestSingleplayerContext ignored = test.worldBuilder().setUseConsistentSettings(true).create()) {
             test.waitFor(client -> client.level != null, 600);
             test.waitTicks(20);
-            test.getInput().pressKey(77);
+            test.getInput().pressKey(InputConstants.KEY_M);
             test.waitForScreen(Screen.class);
             test.waitFor(client -> mapCalls.get() >= 3 && uiCalls.get() >= 3, 400);
 
@@ -74,7 +75,7 @@ public final class XaeroBridgeClientGameTest implements FabricClientGameTest {
             // Let Xaero finish its screen lifecycle before the test world is
             // closed. Disconnecting with GuiMap still open can deadlock the
             // 26.1.2 client while its integrated server is shutting down.
-            test.getInput().pressKey(256);
+            test.getInput().pressKey(InputConstants.KEY_ESCAPE);
             test.waitTicks(2);
         } finally {
             BridgeSettings.initialize(null);

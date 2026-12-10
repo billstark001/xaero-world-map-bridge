@@ -1,12 +1,15 @@
 param(
-    [int]$TimeoutSeconds = 180
+    [int]$TimeoutSeconds = 180,
+    [int]$PreparationTimeoutSeconds = 600,
+    [ValidatePattern('^[0-9]+\.[0-9]+(?:\.[0-9]+)?$')]
+    [string[]]$MinecraftTargets = @("1.21.11", "26.1.2", "26.2", "26.3")
 )
 
 $ErrorActionPreference = "Stop"
 $projectRoot = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot "..")).Path
 $gradleWrapper = Join-Path $projectRoot "gradlew.bat"
-$targets = @("1.21.11", "26.1.2", "26.2", "26.3")
 $smokeLogDirectory = Join-Path $projectRoot "build/neoforge-smoke-logs"
+$projectCacheDirectory = Join-Path $projectRoot "build/neoforge-smoke-cache/shared"
 New-Item -ItemType Directory -Path $smokeLogDirectory -Force | Out-Null
 
 function Stop-ProcessTree {
@@ -19,7 +22,7 @@ function Stop-ProcessTree {
     Stop-Process -Id $ProcessId -Force -ErrorAction SilentlyContinue
 }
 
-foreach ($target in $targets) {
+foreach ($target in $MinecraftTargets) {
     $startedAt = Get-Date
     $log = Join-Path $projectRoot "run/logs/latest.log"
     $arguments = @(
@@ -27,12 +30,12 @@ foreach ($target in $targets) {
         "--console=plain",
         "--no-daemon",
         "--project-cache-dir",
-        (Join-Path $projectRoot "build/neoforge-smoke-cache/$target")
+        $projectCacheDirectory
     )
     $runId = Get-Date -Format "yyyyMMdd-HHmmss-fff"
     $standardOutput = Join-Path $smokeLogDirectory "$target-$runId.out.log"
     $standardError = Join-Path $smokeLogDirectory "$target-$runId.err.log"
-    Write-Host "Starting NeoForge $target smoke client..."
+    Write-Host "Preparing NeoForge $target smoke client..."
     $process = Start-Process `
         -FilePath $gradleWrapper `
         -ArgumentList $arguments `
@@ -43,15 +46,35 @@ foreach ($target in $targets) {
         -PassThru
     $passed = $false
     $failure = $null
+    $clientStartedAt = $null
+    $runClientPattern = '(?m)^> Task :versions:neoforge-' + [regex]::Escape($target) + ':runClient(?:\s|$)'
 
     try {
-        $deadline = $startedAt.AddSeconds($TimeoutSeconds)
-        while ((Get-Date) -lt $deadline) {
+        $preparationDeadline = $startedAt.AddSeconds($PreparationTimeoutSeconds)
+        while ($true) {
             if ($process.HasExited) {
+                $phase = if ($null -eq $clientStartedAt) { "during build preparation" } else { "before the client became ready" }
                 $failure = (
-                    "Gradle exited before the client reached the title screen " +
+                    "Gradle exited $phase " +
                     "(exit $($process.ExitCode)); inspect $standardOutput and $standardError."
                 )
+                break
+            }
+
+            $now = Get-Date
+            if ($null -eq $clientStartedAt -and (Test-Path -LiteralPath $standardOutput)) {
+                if ((Get-Content -LiteralPath $standardOutput -Raw) -match $runClientPattern) {
+                    $clientStartedAt = $now
+                    Write-Host "NeoForge $target client task started; waiting up to $TimeoutSeconds seconds for readiness..."
+                }
+            }
+            if ($null -eq $clientStartedAt) {
+                if ($now -ge $preparationDeadline) {
+                    $failure = "Build preparation timed out after $PreparationTimeoutSeconds seconds; inspect $standardOutput and $standardError."
+                    break
+                }
+            } elseif ($now -ge $clientStartedAt.AddSeconds($TimeoutSeconds)) {
+                $failure = "Client startup timed out after $TimeoutSeconds seconds; inspect $log and $standardOutput."
                 break
             }
 
@@ -59,8 +82,8 @@ foreach ($target in $targets) {
                 $logItem = Get-Item -LiteralPath $log
                 if ($logItem.LastWriteTime -ge $startedAt) {
                     $content = Get-Content -LiteralPath $log -Raw
-                    if ($content -match "InjectionError|InvalidInjection|MixinApplyError|MixinTransformerError") {
-                        $failure = "A Mixin error was reported in $log."
+                    if ($content -match "InjectionError|InvalidInjection|MixinApplyError|MixinTransformerError|\bFATAL\b") {
+                        $failure = "A fatal client or Mixin error was reported in $log."
                         break
                     }
                     $bridgeLoaded = $content -match "xaero_world_map_bridge"
@@ -83,9 +106,6 @@ foreach ($target in $targets) {
     }
 
     if (-not $passed) {
-        if ($null -eq $failure) {
-            $failure = "Timed out after $TimeoutSeconds seconds; inspect $log."
-        }
         throw "NeoForge $target smoke test failed: $failure"
     }
     Write-Host "NeoForge $target smoke test passed."

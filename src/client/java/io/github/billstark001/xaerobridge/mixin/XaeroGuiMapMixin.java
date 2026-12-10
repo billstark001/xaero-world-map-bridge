@@ -53,11 +53,14 @@ public abstract class XaeroGuiMapMixin {
             expect = 1
     )
 #if MC_VERSION >= 260102
-    private void xaeroBridge$begin(GuiGraphicsExtractor graphics, int mouseX, int mouseY,
+    private void xaeroBridge$begin(GuiGraphicsExtractor graphics,
 #else
-    private void xaeroBridge$begin(GuiGraphics graphics, int mouseX, int mouseY,
+    private void xaeroBridge$begin(GuiGraphics graphics,
 #endif
-                                   float delta, CallbackInfo callback) {
+#if MC_VERSION < 260400
+                                   int mouseX, int mouseY, float delta,
+#endif
+                                   CallbackInfo callback) {
         BridgeRenderer.beginPass();
     }
 
@@ -78,11 +81,14 @@ public abstract class XaeroGuiMapMixin {
             remap = false
     ), remap = false, require = 0, expect = 1)
 #if MC_VERSION >= 260102
-    private void xaeroBridge$mapLayer(GuiGraphicsExtractor graphics, int mouseX, int mouseY,
+    private void xaeroBridge$mapLayer(GuiGraphicsExtractor graphics,
 #else
-    private void xaeroBridge$mapLayer(GuiGraphics graphics, int mouseX, int mouseY,
+    private void xaeroBridge$mapLayer(GuiGraphics graphics,
 #endif
-                                      float delta, CallbackInfo callback) {
+#if MC_VERSION < 260400
+                                      int mouseX, int mouseY, float delta,
+#endif
+                                      CallbackInfo callback) {
         xaeroBridge$exact(graphics);
     }
 
@@ -98,11 +104,14 @@ public abstract class XaeroGuiMapMixin {
             expect = 1
     )
 #if MC_VERSION >= 260102
-    private void xaeroBridge$tailLayer(GuiGraphicsExtractor graphics, int mouseX, int mouseY,
+    private void xaeroBridge$tailLayer(GuiGraphicsExtractor graphics,
 #else
-    private void xaeroBridge$tailLayer(GuiGraphics graphics, int mouseX, int mouseY,
+    private void xaeroBridge$tailLayer(GuiGraphics graphics,
 #endif
-                                       float delta, CallbackInfo callback) {
+#if MC_VERSION < 260400
+                                       int mouseX, int mouseY, float delta,
+#endif
+                                       CallbackInfo callback) {
         xaeroBridge$tail(graphics);
     }
 }

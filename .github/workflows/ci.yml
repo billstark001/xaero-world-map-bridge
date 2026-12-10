@@ -14,7 +14,7 @@ jobs:
       - uses: actions/setup-java@v5
         with:
           distribution: temurin
-          java-version: "21"
+          java-version: "25"
       - uses: gradle/actions/setup-gradle@v6
       - run: ./gradlew testAll --stacktrace
 
@@ -39,6 +39,10 @@ jobs:
             java: "25"
             artifact: versions-fabric-26.3
             artifactPath: versions/fabric-26.3
+          - module: versions:fabric-26.4
+            java: "25"
+            artifact: versions-fabric-26.4
+            artifactPath: versions/fabric-26.4
           - module: versions:neoforge-1.21.11
             java: "21"
             artifact: versions-neoforge-1.21.11
@@ -61,7 +65,9 @@ jobs:
       - uses: actions/setup-java@v5
         with:
           distribution: temurin
-          java-version: ${{ matrix.target.java }}
+          java-version: |
+            ${{ matrix.target.java }}
+            25
       - uses: gradle/actions/setup-gradle@v6
       - run: ./gradlew :${{ matrix.target.module }}:build --stacktrace
       - uses: actions/upload-artifact@v7

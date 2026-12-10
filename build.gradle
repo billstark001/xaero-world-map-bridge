@@ -6,8 +6,10 @@ plugins {
 
 apply from: rootProject.file("gradle/targets.gradle")
 
-def fabricProjectPaths = targets.keySet().collect { ":versions:fabric-${it}" }
-def neoForgeProjectPaths = targets.keySet().collect { ":versions:neoforge-${it}" }
+def fabricProjectPaths = targets.findAll { minecraft, target -> "fabric" in target.loaders }
+        .keySet().collect { ":versions:fabric-${it}" }
+def neoForgeProjectPaths = targets.findAll { minecraft, target -> "neoforge" in target.loaders }
+        .keySet().collect { ":versions:neoforge-${it}" }
 def fabricGameTestTasks = fabricProjectPaths.collect { "${it}:runClientGameTest" }
 
 tasks.register("cleanIdeaRunConfigurations", Delete) {
@@ -72,7 +74,7 @@ tasks.register("localNeoForgeSmoke", Exec) {
 
 // Configure each generated target here; the target directories need no build scripts.
 targets.each { minecraft, target ->
-    ["fabric", "neoforge"].each { loader ->
+    target.loaders.each { loader ->
         project(":versions:${loader}-${minecraft}") {
             ext.minecraftTarget = minecraft
             if (loader == "fabric") {

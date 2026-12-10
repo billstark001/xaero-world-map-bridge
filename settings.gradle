@@ -18,8 +18,8 @@ rootProject.name = "xaero-world-map-bridge"
 apply from: file("gradle/targets.gradle")
 
 include("tests:unit")
-targets.keySet().each { minecraft ->
-    ["fabric", "neoforge"].each { loader ->
+targets.each { minecraft, target ->
+    target.loaders.each { loader ->
         def targetPath = ":versions:${loader}-${minecraft}"
         include(targetPath)
         // Gradle 9 requires project directories to exist, even without build files.

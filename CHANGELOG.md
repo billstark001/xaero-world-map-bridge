@@ -6,6 +6,28 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.2.1] - 2026-12-11
+
+### Added
+
+- A Fabric target for Minecraft 26.4 with Xaero's World Map 1.47.4, including CI builds and local client checks.
+
+### Changed
+
+- Collect Modrinth bundles from the configured targets and current mod version, excluding stale build artifacts.
+- Select loaders per Minecraft target. NeoForge 26.4 distribution is deferred pending Xaero's adaptation to the NeoForge `GuiLayer` API removal and the upstream ASM frame-computation fix; the release contains nine artifacts.
+
+### Fixed
+
+- Adapted all map rendering Mixin callbacks to the single-argument `extractRenderState` method used by Xaero on Minecraft 26.4.
+- Updated Fabric Loom to 1.19.7 and Gradle to 9.8.0 so Minecraft 26.4's Mojang LWJGL builds can be resolved; Gradle now runs on Java 25.
+- Updated the development Fabric Loader to 0.20.1 to satisfy Fabric API's Minecraft 26.4 dependency requirements.
+- Updated ModDevGradle to 2.0.150 for Minecraft 26.4's NeoForge development dependencies.
+- Backported Fabric API's integrated-server shutdown fix to the 1.21.11, 26.1.2, and 26.2 test environments, updated the 26.3 test dependency to include the upstream fix, and bounded each graphical test's execution time.
+- Used Minecraft key constants in client tests so map opening and closing work with both GLFW key codes and SDL scancodes.
+- Separated NeoForge smoke-test build preparation from client startup deadlines and reused an isolated Gradle cache across targets.
+- Extended Xaero bytecode verification to validate render method parameter descriptors as well as exact map-layer anchors.
+
 ## [0.2.0] - 2026-10-18
 
 ### Added
@@ -69,7 +91,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - Automated bytecode verification of the exact injection anchor across every published Xaero artifact in the supported release matrix.
 - Contributor documentation for testing, Conventional Commits, and Keep a Changelog.
 
-[Unreleased]: https://github.com/billstark001/xaero-world-map-bridge/compare/v0.2.0...HEAD
+[Unreleased]: https://github.com/billstark001/xaero-world-map-bridge/compare/v0.2.1...HEAD
+[0.2.1]: https://github.com/billstark001/xaero-world-map-bridge/compare/v0.2.0...v0.2.1
 [0.2.0]: https://github.com/billstark001/xaero-world-map-bridge/compare/v0.1.2...v0.2.0
 [0.1.2]: https://github.com/billstark001/xaero-world-map-bridge/compare/v0.1.1...v0.1.2
 [0.1.1]: https://github.com/billstark001/xaero-world-map-bridge/compare/v0.1.0...v0.1.1
